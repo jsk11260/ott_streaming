@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>StreamHub - OTT 스트리밍</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, sans-serif; }
+        body { background-color: #141414; color: #fff; }
+
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 50px; background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo { color: #E50914; font-size: 28px; font-weight: 900; letter-spacing: 1px; text-decoration: none; }
+        .nav-right { display: flex; gap: 15px; align-items: center; }
+        .user-badge { background: #262626; padding: 6px 14px; border-radius: 20px; font-size: 13px; color: #ccc; }
+        .user-badge input { background: transparent; border: none; color: #fff; width: 35px; font-weight: bold; text-align: center; }
+        .admin-link { background: #333; color: #fff; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 13px; transition: 0.2s; }
+        .admin-link:hover { background: #E50914; }
+
+        .hero {
+            padding: 80px 50px 50px;
+            background: radial-gradient(circle at top right, #3a080b, #141414 70%);
+            border-bottom: 1px solid #222;
+        }
+        .hero h1 { font-size: 42px; margin-bottom: 12px; }
+        .hero p { color: #aaa; font-size: 16px; max-width: 600px; line-height: 1.5; }
+
+        .container { padding: 30px 50px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 25px; }
+        .tab-btn {
+            background: #222; color: #ccc; border: none; padding: 9px 20px;
+            border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; transition: 0.2s;
+        }
+        .tab-btn.active, .tab-btn:hover { background: #E50914; color: #fff; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; }
+        .card {
+            background: #1f1f1f; border-radius: 10px; overflow: hidden;
+            transition: transform 0.25s, box-shadow 0.25s; cursor: pointer; border: 1px solid #2a2a2a;
+        }
+        .card:hover { transform: translateY(-6px); box-shadow: 0 10px 25px rgba(0,0,0,0.6); border-color: #E50914; }
+        .card-thumb {
+            height: 150px; background: linear-gradient(135deg, #2b2b2b, #181818);
+            display: flex; align-items: center; justify-content: center; font-size: 40px; position: relative;
+        }
+        .category-tag {
+            position: absolute; top: 12px; left: 12px; background: rgba(229, 9, 20, 0.9);
+            padding: 3px 9px; border-radius: 4px; font-size: 11px; font-weight: bold;
+        }
+        .card-body { padding: 18px; }
+        .card-title { font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+        .card-desc { font-size: 13px; color: #aaa; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; margin-bottom: 12px; }
+        .card-meta { font-size: 12px; color: #777; }
+
+        .modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 200; overflow-y: auto; padding: 40px 20px;
+        }
+        .modal-content {
+            background: #181818; max-width: 900px; margin: 0 auto; border-radius: 12px;
+            overflow: hidden; border: 1px solid #333; box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+        }
+        .modal-header { padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a2a2a; }
+        .close-btn { background: none; border: none; color: #aaa; font-size: 26px; cursor: pointer; }
+        .close-btn:hover { color: #fff; }
+
+        .player-wrapper { background: #000; position: relative; }
+        video { width: 100%; max-height: 480px; display: block; }
+        .status-bar { padding: 10px 30px; background: #111; font-size: 13px; color: #46d369; display: flex; justify-content: space-between; }
+
+        .detail-info { padding: 25px 30px; }
+        .detail-info h2 { font-size: 26px; margin-bottom: 10px; }
+        .detail-meta { color: #999; font-size: 13px; margin-bottom: 14px; }
+        .detail-meta span { color: #ddd; font-weight: 600; }
+        .detail-desc { color: #ccc; font-size: 14px; line-height: 1.6; margin-bottom: 25px; }
+
+        .ep-list-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; border-left: 4px solid #E50914; padding-left: 10px; }
+        .ep-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #222; padding: 15px 20px; border-radius: 8px; margin-bottom: 10px;
+            cursor: pointer; transition: 0.2s; border: 1px solid transparent;
+        }
+        .ep-item:hover { background: #2c2c2c; border-color: #555; }
+        .ep-item.playing { border-color: #E50914; background: #2a1819; }
+        .ep-num { font-size: 18px; font-weight: bold; color: #E50914; width: 50px; }
+        .ep-info { flex: 1; padding-right: 15px; }
+        .ep-title { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+        .ep-desc { font-size: 13px; color: #aaa; }
+        .ep-badge { font-size: 12px; padding: 4px 10px; border-radius: 4px; background: #333; white-space: nowrap; }
+
+        .auth-btn { background: #E50914; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; }
+        .auth-btn:hover { background: #c10710; }
+        .auth-box { background: #181818; border: 1px solid #333; max-width: 400px; margin: 60px auto; padding: 30px; border-radius: 12px; }
+        .auth-box h2 { margin-bottom: 20px; font-size: 22px; text-align: center; }
+        .auth-input { width: 100%; background: #262626; border: 1px solid #444; color: #fff; padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+        .auth-submit { width: 100%; background: #E50914; color: #fff; border: none; padding: 12px; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 6px; }
+        .auth-switch { text-align: center; margin-top: 15px; font-size: 13px; color: #aaa; cursor: pointer; text-decoration: underline; }
+
+        .plan-btn { background: #262626; color: #fbbf24; border: 1px solid #fbbf24; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; display: none; }
+        .plan-btn:hover { background: #fbbf24; color: #000; }
+        .plan-modal-box { background: #181818; border: 1px solid #333; max-width: 920px; margin: 60px auto; padding: 30px; border-radius: 12px; }
+        .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 20px; }
+        .plan-card { background: #222; border: 2px solid #333; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .plan-card:hover, .plan-card.selected { border-color: #E50914; background: #2a1819; }
+        .plan-name { font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+        .plan-limit { font-size: 14px; color: #46d369; font-weight: bold; margin-bottom: 10px; }
+        .plan-desc { font-size: 12px; color: #aaa; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<header>
+    <a href="/index.html" class="logo">STREAMHUB</a>
+    <div class="nav-right">
+        <span id="userGreeting" style="font-size: 13px; color: #ddd;"></span>
+        <button id="loginOpenBtn" class="auth-btn" onclick="openAuthModal('LOGIN')">로그인 / 회원가입</button>
+        <button id="planOpenBtn" class="plan-btn" onclick="openPlanModal()">💎 이용권 변경</button>
+        <button id="logoutBtn" class="admin-link" style="display:none; border:none; cursor:pointer;" onclick="logout()">로그아웃</button>
+        <a href="/admin.html" id="adminPageBtn" class="admin-link" style="display:none;">⚙️ 관리자 페이지</a>
+    </div>
+</header>
+
+<section class="hero">
+    <h1>무제한으로 즐기는 오리지널 스트리밍</h1>
+    <p>고화질 HLS 실시간 스트리밍과 기기 간 자동 이어보기 기능을 경험해 보세요.</p>
+</section>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="filterCategory('ALL', this)">전체 콘텐츠</button>
+        <button class="tab-btn" onclick="filterCategory('MOVIE', this)">영화</button>
+        <button class="tab-btn" onclick="filterCategory('DRAMA', this)">드라마</button>
+        <button class="tab-btn" onclick="filterCategory('VARIETY', this)">예능</button>
+    </div>
+
+    <div id="contentGrid" class="grid"></div>
+</div>
+
+<div id="playerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalHeaderTitle">작품 상세</h3>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+
+        <div class="player-wrapper">
+            <video id="videoPlayer" controls muted></video>
+            <div class="status-bar">
+                <span id="streamStatus">재생할 회차를 아래에서 선택해 주세요.</span>
+                <span id="deviceInfo"></span>
+            </div>
+        </div>
+
+        <div class="detail-info">
+            <h2 id="detailTitle"></h2>
+            <div class="detail-meta">
+                감독: <span id="detailDirector"></span> &nbsp;|&nbsp; 출연: <span id="detailActors"></span>
+            </div>
+            <p class="detail-desc" id="detailDesc"></p>
+
+            <div class="ep-list-title">회차 목록</div>
+            <div id="episodeList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allContents = new Array();
+    const deviceId = "Web-" + Math.random().toString(36).substring(2, 8);
+    let heartbeatTimer = null;
+    let currentEpisodeId = null;
+    let authMode = 'LOGIN';
+
+    document.getElementById("deviceInfo").innerText = "기기 ID: " + deviceId;
+
+    // 로그인 상태 UI 갱신
+    function updateAuthUI() {
+        const token = localStorage.getItem('accessToken');
+        const nickname = localStorage.getItem('nickname');
+        const planType = localStorage.getItem('planType');
+        const role = localStorage.getItem('role');
+
+        if (token) {
+            document.getElementById('userGreeting').innerText = nickname + '님 (' + planType + ')';
+            document.getElementById('loginOpenBtn').style.display = 'none';
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+            document.getElementById('adminPageBtn').style.display = (role === 'ADMIN') ? 'inline-block' : 'none';
+            document.getElementById('planOpenBtn').style.display = 'inline-block';
+        } else {
+            document.getElementById('userGreeting').innerText = '';
+            document.getElementById('loginOpenBtn').style.display = 'inline-block';
+            document.getElementById('logoutBtn').style.display = 'none';
+            document.getElementById('adminPageBtn').style.display = 'none';
+            document.getElementById('planOpenBtn').style.display = 'none';
+        }
+    }
+
+    function openAuthModal(mode) {
+        authMode = mode;
+        const isSignup = (mode === 'SIGNUP');
+        document.getElementById('authModalTitle').innerText = isSignup ? '회원가입' : '로그인';
+        document.getElementById('authNickname').style.display = isSignup ? 'block' : 'none';
+        document.getElementById('authSubmitBtn').innerText = isSignup ? '가입하기' : '로그인';
+        document.getElementById('authSwitchText').innerText = isSignup ? '이미 계정이 있으신가요? 로그인' : '계정이 없으신가요? 회원가입';
+        document.getElementById('authModal').style.display = 'block';
+    }
+
+    function closeAuthModal() {
+        document.getElementById('authModal').style.display = 'none';
+    }
+
+    function toggleAuthMode() {
+        openAuthModal(authMode === 'LOGIN' ? 'SIGNUP' : 'LOGIN');
+    }
+
+    async function submitAuth() {
+        const email = document.getElementById('authEmail').value;
+        const password = document.getElementById('authPassword').value;
+        const nickname = document.getElementById('authNickname').value;
+
+        if (!email || !password) {
+            alert('이메일과 비밀번호를 입력해 주세요.');
+            return;
+        }
+
+        if (authMode === 'SIGNUP') {
+            const res = await fetch('/api/v1/auth/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: password, nickname: nickname })
+            });
+            const json = await res.json();
+            if (json.success) {
+                alert('회원가입이 완료되었습니다. 로그인해 주세요!');
+                openAuthModal('LOGIN');
+            } else {
+                alert(json.message);
+            }
+        } else {
+            const res = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: password })
+            });
+            const json = await res.json();
+            if (json.success) {
+                localStorage.setItem('accessToken', json.data.accessToken);
+                localStorage.setItem('nickname', json.data.nickname);
+                localStorage.setItem('planType', json.data.planType);
+                localStorage.setItem('role', json.data.role);
+                updateAuthUI();
+                closeAuthModal();
+            } else {
+                alert(json.message);
+            }
+        }
+    }
+
+    function openPlanModal() {
+        const currentPlan = localStorage.getItem('planType') || 'FREE';
+        document.querySelectorAll('.plan-card').forEach(function(el) {
+            el.classList.remove('selected');
+        });
+
+        const activeCard = document.getElementById('plan-card-' + currentPlan);
+        if (activeCard) activeCard.classList.add('selected');
+        document.getElementById('planModal').style.display = 'block';
+
+        const cancelArea = document.getElementById('cancelPlanArea');
+        if (cancelArea) {
+            cancelArea.style.display = (currentPlan === 'FREE') ? 'none' : 'flex';
+        }
+    }
+
+    async function cancelPlan() {
+        const token = localStorage.getItem('accessToken');
+        if (!token) return;
+
+        if (!confirm('정말 이용권을 해지하시겠습니까? 해지 즉시 영상 시청이 중단됩니다.')) return;
+
+        // 재생 중인 영상이 있다면 화면에서도 정지
+        await closeModal();
+
+        const res = await fetch('/api/v1/auth/plan', {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        const json = await res.json();
+        if (json.success) {
+            localStorage.setItem('planType', json.data); // 'FREE'로 갱신
+            updateAuthUI();
+            closePlanModal();
+            alert(json.message);
+        } else {
+            alert(json.message || '이용권 해지에 실패했습니다.');
+        }
+    }
+
+    function closePlanModal() {
+        document.getElementById('planModal').style.display = 'none';
+    }
+
+    async function selectPlan(planType) {
+        const token = localStorage.getItem('accessToken');
+        if (!token) {
+            alert('먼저 로그인해 주세요.');
+            return;
+        }
+
+        const res = await fetch('/api/v1/auth/plan', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ planType: planType })
+        });
+
+        const json = await res.json();
+        if (json.success) {
+            localStorage.setItem('planType', json.data);
+            updateAuthUI();
+            closePlanModal();
+            alert(json.message);
+        } else {
+            alert(json.message || '이용권 변경에 실패했습니다.');
+        }
+    }
+
+    function logout() {
+        stopStreaming();
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('nickname');
+        localStorage.removeItem('planType');
+        localStorage.removeItem('role');
+        updateAuthUI();
+        alert('로그아웃 되었습니다.');
+    }
+
+    async function loadContents() {
+        try {
+            const res = await fetch('/api/v1/contents');
+            const json = await res.json();
+            allContents = json.data ? json.data : new Array();
+            renderGrid(allContents);
+        } catch (e) {
+            console.error("콘텐츠 로딩 실패:", e);
+        }
+    }
+
+    function filterCategory(category, btn) {
+        document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        if (category === 'ALL') renderGrid(allContents);
+        else renderGrid(allContents.filter(function(c) { return c.category === category; }));
+    }
+
+    function renderGrid(list) {
+        const grid = document.getElementById('contentGrid');
+        grid.innerHTML = '';
+        if (!list || list.length === 0) {
+            const p = document.createElement('p');
+            p.style.color = '#777';
+            p.style.gridColumn = '1/-1';
+            p.style.textAlign = 'center';
+            p.style.padding = '50px';
+            p.innerText = '등록된 콘텐츠가 없습니다. 우측 상단 [관리자 페이지]에서 영상을 업로드해 주세요!';
+            grid.appendChild(p);
+            return;
+        }
+        list.forEach(function(c) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.onclick = function() { openDetail(c.id); };
+
+            const thumb = document.createElement('div');
+            thumb.className = 'card-thumb';
+            const tag = document.createElement('span');
+            tag.className = 'category-tag';
+            tag.innerText = c.category;
+            thumb.appendChild(tag);
+            thumb.appendChild(document.createTextNode('🎬'));
+
+            const body = document.createElement('div');
+            body.className = 'card-body';
+            const title = document.createElement('div');
+            title.className = 'card-title';
+            title.innerText = c.title;
+            const desc = document.createElement('div');
+            desc.className = 'card-desc';
+            desc.innerText = c.description || '설명이 없습니다.';
+            const meta = document.createElement('div');
+            meta.className = 'card-meta';
+            meta.innerText = '감독: ' + (c.director || '-') + ' · 총 ' + c.episodes.length + '화';
+
+            body.appendChild(title);
+            body.appendChild(desc);
+            body.appendChild(meta);
+            card.appendChild(thumb);
+            card.appendChild(body);
+            grid.appendChild(card);
+        });
+    }
+
+    function openDetail(contentId) {
+        const content = allContents.find(function(c) { return c.id === contentId; });
+        if (!content) return;
+
+        document.getElementById('modalHeaderTitle').innerText = '[' + content.category + '] ' + content.title;
+        document.getElementById('detailTitle').innerText = content.title;
+        document.getElementById('detailDirector').innerText = content.director || '정보 없음';
+        document.getElementById('detailActors').innerText = content.actors || '정보 없음';
+        document.getElementById('detailDesc').innerText = content.description || '등록된 줄거리가 없습니다.';
+
+        const epContainer = document.getElementById('episodeList');
+        epContainer.innerHTML = '';
+
+        content.episodes.forEach(function(ep) {
+            const item = document.createElement('div');
+            item.className = 'ep-item';
+            item.id = 'ep-card-' + ep.id;
+            item.onclick = function() { playEpisode(ep.id, ep.encodingStatus); };
+
+            const num = document.createElement('div');
+            num.className = 'ep-num';
+            num.innerText = ep.episodeNumber + '화';
+
+            const info = document.createElement('div');
+            info.className = 'ep-info';
+            const epTitle = document.createElement('div');
+            epTitle.className = 'ep-title';
+            epTitle.innerText = ep.title;
+            const epDesc = document.createElement('div');
+            epDesc.className = 'ep-desc';
+            epDesc.innerText = ep.description || '';
+            info.appendChild(epTitle);
+            info.appendChild(epDesc);
+
+            const badge = document.createElement('div');
+            badge.className = 'ep-badge';
+            badge.innerText = ep.encodingStatus === 'COMPLETED' ? '▶ 재생 가능' : '⏳ 인코딩 중';
+
+            item.appendChild(num);
+            item.appendChild(info);
+            item.appendChild(badge);
+            epContainer.appendChild(item);
+        });
+
+        document.getElementById('playerModal').style.display = 'block';
+    }
+
+    async function playEpisode(episodeId, status) {
+        const token = localStorage.getItem('accessToken');
+        if (!token) {
+            alert('영상을 시청하려면 먼저 로그인해 주세요!');
+            openAuthModal('LOGIN');
+            return;
+        }
+
+        // FREE 이용권 시청 차단 및 이용권 선택 모달 오픈
+        const planType = localStorage.getItem('planType');
+        if (planType === 'FREE') {
+            alert('이용권이 없어 영상을 시청할 수 없습니다. 이용권을 구독해 주세요!');
+            openPlanModal();
+            return;
+        }
+
+        if (status !== 'COMPLETED') {
+            alert('아직 영상 인코딩이 진행 중입니다. 잠시 후 다시 시도해 주세요.');
+            return;
+        }
+
+        const statusEl = document.getElementById('streamStatus');
+        if (currentEpisodeId) await stopStreaming();
+
+        const res = await fetch('/api/v1/streaming/' + episodeId + '/play?deviceId=' + deviceId, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (res.status === 401 || res.status === 403) {
+            alert('로그인이 만료되었거나 권한이 없습니다. 다시 로그인해 주세요.');
+            logout();
+            return;
+        }
+
+        const json = await res.json();
+        if (!json.success) {
+            statusEl.style.color = '#ff4d4d';
+            statusEl.innerText = '⛔ 재생 차단: ' + json.message;
+            alert(json.message);
+            return;
+        }
+
+        currentEpisodeId = episodeId;
+        document.querySelectorAll('.ep-item').forEach(function(el) { el.classList.remove('playing'); });
+        document.getElementById('ep-card-' + episodeId).classList.add('playing');
+
+        const streamUrl = json.data.streamUrl;
+        const lastWatchedSeconds = json.data.lastWatchedSeconds;
+        const video = document.getElementById('videoPlayer');
+        video.src = streamUrl;
+
+        let isFirstLoad = true;
+        video.oncanplay = function() {
+            if (isFirstLoad) {
+                isFirstLoad = false;
+                if (lastWatchedSeconds > 0) {
+                    video.currentTime = lastWatchedSeconds;
+                    statusEl.style.color = '#46d369';
+                    statusEl.innerText = '▶ 재생 중 (이전 시청 위치 ' + lastWatchedSeconds + '초부터 이어보기)';
+                } else {
+                    statusEl.style.color = '#46d369';
+                    statusEl.innerText = '▶ 스트리밍 재생 중';
+                }
+                video.play();
+            }
+        };
+        const sendHeartbeat = function() {
+            const sec = Math.floor(video.currentTime);
+            const currentToken = localStorage.getItem('accessToken');
+            if (sec > 0 && currentEpisodeId && currentToken) {
+                fetch('/api/v1/streaming/' + currentEpisodeId + '/heartbeat?deviceId=' + deviceId + '&seconds=' + sec, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + currentToken }
+                });
+            }
+        };
+        video.onpause = sendHeartbeat;
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(function() { if (!video.paused) sendHeartbeat(); }, 3000);
+    }
+    async function stopStreaming() {
+        const token = localStorage.getItem('accessToken');
+        if (!currentEpisodeId || !token) return;
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        await fetch('/api/v1/streaming/' + currentEpisodeId + '/stop?deviceId=' + deviceId, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        currentEpisodeId = null;
+    }
+    async function closeModal() {
+        await stopStreaming();
+        const video = document.getElementById('videoPlayer');
+        video.pause();
+        video.src = '';
+        document.getElementById('streamStatus').innerText = '재생할 회차를 아래에서 선택해 주세요.';
+        document.getElementById('playerModal').style.display = 'none';
+    }
+    window.addEventListener('beforeunload', function() { stopStreaming(); });
+    updateAuthUI();
+    loadContents();
+</script>
+
+<div id="authModal" class="modal">
+    <div class="auth-box">
+        <div style="text-align: right;">
+            <button class="close-btn" onclick="closeAuthModal()">&times;</button>
+        </div>
+        <h2 id="authModalTitle">로그인</h2>
+        <input type="email" id="authEmail" class="auth-input" placeholder="이메일 입력">
+        <input type="password" id="authPassword" class="auth-input" placeholder="비밀번호 입력">
+        <input type="text" id="authNickname" class="auth-input" placeholder="닉네임 입력" style="display:none;">
+        <button class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">로그인</button>
+        <div class="auth-switch" id="authSwitchText" onclick="toggleAuthMode()">계정이 없으신가요? 회원가입</div>
+    </div>
+</div>
+
+<div id="planModal" class="modal">
+    <div class="plan-modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2>이용권 선택</h2>
+            <button class="close-btn" onclick="closePlanModal()">&times;</button>
+        </div>
+        <p style="color:#aaa; font-size:13px; margin-top:6px;">원하시는 멤버십을 선택하면 동시 접속 허용 기기 수가 즉시 반영됩니다.</p>
+
+        <div class="plan-grid">
+            <div class="plan-card" id="plan-card-BASIC" onclick="selectPlan('BASIC')">
+                <div class="plan-name">BASIC</div>
+                <div class="plan-limit">동시 접속 1대</div>
+                <div class="plan-desc">기본 화질 스트리밍<br>1인 기기 전용</div>
+            </div>
+            <div class="plan-card" id="plan-card-STANDARD" onclick="selectPlan('STANDARD')">
+                <div class="plan-name">STANDARD</div>
+                <div class="plan-limit">동시 접속 2대</div>
+                <div class="plan-desc">HD 고화질 스트리밍<br>최대 2대 기기 동시 시청</div>
+            </div>
+            <div class="plan-card" id="plan-card-PREMIUM" onclick="selectPlan('PREMIUM')">
+                <div class="plan-name">PREMIUM</div>
+                <div class="plan-limit">동시 접속 4대</div>
+                <div class="plan-desc">4K UHD 초고화질<br>가족·지인 최대 4대 동시 시청</div>
+            </div>
+        </div>
+
+        <div id="cancelPlanArea" style="margin-top: 22px; padding-top: 16px; border-top: 1px solid #2e2e2e; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 12px; color: #888;">해지 시 즉시 FREE 등급으로 전환되며 영상 시청이 제한됩니다.</span>
+            <button onclick="cancelPlan()" style="background: transparent; color: #ff4d4d; border: 1px solid #ff4d4d; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">이용권 해지하기</button>
+        </div>
+    </div>
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>OTT 스트리밍 테스트</title>
+    <script src="/hls.min.js"></script>
+</head>
+<body style="padding: 30px; font-family: sans-serif;">
+<h2>1. 영상 업로드 (MP4)</h2>
+<input type="text" id="title" placeholder="영상 제목 입력" value="샘플 영화">
+<input type="file" id="videoFile" accept="video/mp4">
+<button onclick="uploadVideo()">업로드 시작</button>
+<p id="uploadStatus"></p>
+
+<hr>
+<h2>2. HLS 스트리밍 재생</h2>
+<input type="number" id="episodeId" placeholder="에피소드 ID (예: 1)" value="1">
+<button onclick="playVideo()">영상 재생하기</button>
+<br><br>
+<video id="video" width="640" height="360" controls></video>
+
+<script>
+    async function uploadVideo() {
+        const formData = new FormData();
+        formData.append("title", document.getElementById("title").value);
+        formData.append("file", document.getElementById("videoFile").files[0]);
+
+        document.getElementById("uploadStatus").innerText = "업로드 중...";
+        const res = await fetch("/api/v1/episodes/upload", { method: "POST", body: formData });
+        const json = await res.json();
+        document.getElementById("uploadStatus").innerText = json.message + " (Episode ID: " + json.data + ")";
+        document.getElementById("episodeId").value = json.data;
+    }
+
+    async function playVideo() {
+        const epId = document.getElementById("episodeId").value;
+        const res = await fetch(`/api/v1/episodes/${epId}/stream`);
+        const json = await res.json();
+
+        if (!json.success) {
+            alert(json.message);
+            return;
+        }
+
+        const video = document.getElementById('video');
+        const videoSrc = json.data; // 예: /hls/1/playlist.m3u8
+
+        if (Hls.isSupported()) {
+            const hls = new Hls();
+            hls.loadSource(videoSrc);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = videoSrc;
+            video.play();
+        }
+    }
+</script>
+</body>
+</html>

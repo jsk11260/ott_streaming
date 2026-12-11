@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>OTT 스트리밍 & 트래픽 제어 테스트</title>
+</head>
+<body style="padding: 30px; font-family: sans-serif;">
+<h2>OTT 스트리밍 플레이어 (Redis 세션 & 이어보기 연동)</h2>
+<div>
+  유저 ID: <input type="number" id="userId" value="1" style="width: 60px;">
+  에피소드 ID: <input type="number" id="episodeId" value="3" style="width: 60px;">
+  <button onclick="playVideo()">영상 재생하기</button>
+  <button onclick="stopVideo()">시청 종료(세션 반납)</button>
+</div>
+<p id="statusText" style="color: blue; font-weight: bold;"></p>
+
+<video id="video" width="640" height="360" controls muted style="background: black;"></video>
+
+<script>
+  // 브라우저 탭마다 고유한 기기 ID 생성
+  const deviceId = "Device-" + Math.random().toString(36).substring(2, 8);
+  let heartbeatTimer = null;
+
+  async function playVideo() {
+    const userId = document.getElementById("userId").value;
+    const epId = document.getElementById("episodeId").value;
+
+    // 1. 스트리밍 시작 요청 (동시 접속 수 검증 + 이어보기 시간 조회)
+    const res = await fetch(`/api/v1/streaming/${epId}/play?userId=${userId}&deviceId=${deviceId}`, {
+      method: "POST"
+    });
+    const json = await res.json();
+
+    if (!json.success) {
+      document.getElementById("statusText").style.color = "red";
+      document.getElementById("statusText").innerText = "차단됨: " + json.message;
+      alert(json.message);
+      return;
+    }
+
+    const { streamUrl, lastWatchedSeconds } = json.data;
+    const video = document.getElementById('video');
+    video.src = streamUrl;
+
+    // 2. 스트리밍 조각이 준비된 시점(canplay)에 한 번만 마지막 위치로 이동 후 재생
+    let isFirstLoad = true;
+    video.oncanplay = () => {
+      if (isFirstLoad) {
+        isFirstLoad = false;
+        if (lastWatchedSeconds > 0) {
+          video.currentTime = lastWatchedSeconds;
+        }
+        video.play();
+      }
+    };
+
+    document.getElementById("statusText").style.color = "green";
+    document.getElementById("statusText").innerText =
+            `재생 중 (${deviceId}) | 이어보기 시작 위치: ${lastWatchedSeconds}초`;
+
+    // 위치 전송 공통 함수
+    const sendHeartbeat = () => {
+      const currentSec = Math.floor(video.currentTime);
+      if (currentSec > 0) {
+        fetch(`/api/v1/streaming/${epId}/heartbeat?userId=${userId}&deviceId=${deviceId}&seconds=${currentSec}`, {
+          method: "POST"
+        });
+        console.log(`Heartbeat 전송 완료: ${currentSec}초`);
+      }
+    };
+
+    // 3. 일시정지 시 즉시 저장 + 3초마다 주기적 저장
+    video.onpause = sendHeartbeat;
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    heartbeatTimer = setInterval(() => {
+      if (!video.paused) sendHeartbeat();
+    }, 3000);
+  }
+
+  async function stopVideo() {
+    const userId = document.getElementById("userId").value;
+    const epId = document.getElementById("episodeId").value;
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+
+    await fetch(`/api/v1/streaming/${epId}/stop?userId=${userId}&deviceId=${deviceId}`, {
+      method: "DELETE"
+    });
+    document.getElementById('video').pause();
+    document.getElementById("statusText").innerText = "시청 종료 (세션 반납 완료)";
+  }
+
+  // 브라우저 창을 닫을 때 자동으로 세션 반납
+  window.addEventListener("beforeunload", () => stopVideo());
+</script>
+</body>
+</html>
