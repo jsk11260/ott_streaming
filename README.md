@@ -8,7 +8,7 @@
 
 ## 🛠 Tech Stack
 
-* **Backend:** Java 17, Spring Boot, Spring Security, Spring Data JPA
+* **Backend:** Java 25, Spring Boot 4.2.0, Spring Security, Spring Data JPA
 * **Database & Cache:** MySQL 8.0, Redis
 * **Media & Infra:** FFmpeg (HLS Encoding), Docker, Docker Compose
 * **Test & Docs:** k6 (Load Testing), HTTP Client (`test.http`)
